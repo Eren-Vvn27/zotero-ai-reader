@@ -36,6 +36,11 @@ var AskAIPanel = (function () {
 .askai-md th, .askai-md td { border: 1px solid rgba(127,127,127,0.3); padding: 3px 6px; }
 .askai-ctx { display: inline-block; margin-bottom: 5px; padding: 0 6px; border-radius: 99px; border: 1px solid rgba(127,127,127,0.3); font-size: 10px; opacity: 0.8; }
 .askai-usage { padding-top: 4px; font-size: 10px; opacity: 0.6; }
+.askai-panel-selection-bar { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; padding: 6px 10px; border: 1px solid rgba(64,114,229,0.4); border-radius: 8px; background: rgba(64,114,229,0.08); font-size: 11px; flex: 0 0 auto; }
+.askai-panel-selection-bar[hidden] { display: none; }
+.askai-panel-selection-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.askai-panel-selection-clear { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.7; flex: 0 0 auto; }
+.askai-panel-selection-clear:hover { opacity: 1; }
 .askai-panel-quick { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 8px; flex: 0 0 auto; }
 .askai-quickchip { padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(127,127,127,0.3); background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
 .askai-quickchip:hover { border-color: #4072e5; color: #4072e5; }
@@ -133,6 +138,22 @@ var AskAIPanel = (function () {
 		const quick = doc.createElement("div");
 		quick.className = "askai-panel-quick";
 
+		const selectionBar = doc.createElement("div");
+		selectionBar.className = "askai-panel-selection-bar hidden";
+		const selectionText = doc.createElement("span");
+		selectionText.className = "askai-panel-selection-text";
+		const selectionClear = doc.createElement("button");
+		selectionClear.className = "askai-panel-selection-clear";
+		selectionClear.textContent = "×";
+		selectionClear.title = "清除选中内容";
+		selectionClear.addEventListener("click", () => {
+			state.pendingSelection = "";
+			renderQuick();
+			updateSelectionBar();
+			input.focus();
+		});
+		selectionBar.append(selectionText, selectionClear);
+
 		const usageLine = doc.createElement("div");
 		usageLine.className = "askai-panel-usage";
 
@@ -142,6 +163,10 @@ var AskAIPanel = (function () {
 		input.className = "askai-panel-input";
 		input.rows = 1;
 		input.placeholder = "针对这篇论文提问…（Enter 发送，Shift+Enter 换行）";
+		// Zotero's reader KeyboardManager treats arrow keys as annotation navigation
+		// unless the target looks editable; it only checks input[type=text] and
+		// contenteditable, missing <textarea>. Mark it so arrow keys move the caret.
+		input.setAttribute("contenteditable", "true");
 		const sendBtn = doc.createElement("button");
 		sendBtn.className = "askai-panel-send";
 		sendBtn.textContent = "↑";
@@ -161,7 +186,7 @@ var AskAIPanel = (function () {
 		effortSelect.title = "思考强度";
 		controls.append(modelSelect, thinkingSelect, effortSelect);
 
-		root.append(head, log, quick, controls, usageLine, composer);
+		root.append(head, log, selectionBar, quick, controls, usageLine, composer);
 		doc.body.appendChild(root);
 
 		// Shrink the reader split view so the panel docks beside the PDF instead of
@@ -296,6 +321,16 @@ var AskAIPanel = (function () {
 			catch (e) {
 				sub.textContent = "读取失败";
 				log.appendChild(el("div", "askai-panel-error", String(e && (e.message || e))));
+			}
+		}
+
+		function updateSelectionBar() {
+			if (state.pendingSelection) {
+				selectionText.textContent = "已选中：" + state.pendingSelection.slice(0, 80);
+				selectionBar.classList.remove("hidden");
+			}
+			else {
+				selectionBar.classList.add("hidden");
 			}
 		}
 
@@ -524,6 +559,7 @@ var AskAIPanel = (function () {
 			input.value = "";
 			state.pendingSelection = "";
 			renderQuick();
+			updateSelectionBar();
 			send(question, selection);
 		};
 
@@ -544,6 +580,7 @@ var AskAIPanel = (function () {
 			receiveSelection(selection) {
 				state.pendingSelection = String(selection || "");
 				renderQuick();
+				updateSelectionBar();
 				show();
 				input.focus();
 			},

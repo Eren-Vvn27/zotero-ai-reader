@@ -221,6 +221,10 @@
 		panel.receiveSelection("selected text for panel");
 		check("panel: selection quick chips", document.querySelectorAll(".askai-panel-quick .askai-quickchip").length >= 5,
 			document.querySelectorAll(".askai-panel-quick .askai-quickchip").length);
+		check("panel: selection bar shows text", (document.querySelector(".askai-panel-selection-text") || {}).textContent.indexOf("selected text for panel") !== -1,
+			(document.querySelector(".askai-panel-selection-text") || {}).textContent);
+		check("panel: input contenteditable", document.querySelector(".askai-panel-input").getAttribute("contenteditable") === "true",
+			document.querySelector(".askai-panel-input").getAttribute("contenteditable"));
 		check("panel: settings + close buttons", document.querySelectorAll(".askai-panel-head .askai-panel-close").length === 2, document.querySelectorAll(".askai-panel-head .askai-panel-close").length); check("panel: resizer exists", !!document.querySelector(".askai-panel-resizer"));
 check("panel: default width", document.getElementById("askai-reader-panel").style.width === "380px", document.getElementById("askai-reader-panel").style.width);
 const panelResizer = document.querySelector(".askai-panel-resizer");

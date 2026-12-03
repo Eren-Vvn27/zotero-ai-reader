@@ -339,15 +339,27 @@
 		/* ------------------------------------------------------------ window */
 
 		getWindow() {
-			if (winRef && !winRef.closed) return winRef;
-			winRef = null;
+			if (winRef) {
+				try {
+					if (!winRef.closed) return winRef;
+				}
+				catch (e) {
+					// Dead wrapper / object reference; drop it.
+				}
+				winRef = null;
+			}
 			try {
 				const enumerator = Services.wm.getEnumerator(WINDOW_TYPE);
 				while (enumerator.hasMoreElements()) {
 					const win = enumerator.getNext();
-					if (win && !win.closed) {
-						winRef = win;
-						return win;
+					try {
+						if (win && !win.closed) {
+							winRef = win;
+							return win;
+						}
+					}
+					catch (e) {
+						// Skip a window that is being torn down.
 					}
 				}
 			}
@@ -355,6 +367,21 @@
 				Zotero.logError(e);
 			}
 			return null;
+		},
+
+		/**
+		 * Called from the chat window on unload. Restores focus to the main
+		 * window so its context menus keep working after the dialog is closed.
+		 */
+		onWindowClosed() {
+			winRef = null;
+			try {
+				const mainWindow = Zotero.getMainWindow();
+				if (mainWindow) mainWindow.focus();
+			}
+			catch (e) {
+				Zotero.logError(e);
+			}
 		},
 
 		open(payload) {

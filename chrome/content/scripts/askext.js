@@ -1758,7 +1758,20 @@ var AskAIApp = {
 		catch (e) {
 			// ignore
 		}
-		this.saveSession();
+		try {
+			this.saveSession();
+		}
+		catch (e) {
+			// ignore
+		}
+		try {
+			if (window.Zotero && Zotero.AskAI && typeof Zotero.AskAI.onWindowClosed === "function") {
+				Zotero.AskAI.onWindowClosed();
+			}
+		}
+		catch (e) {
+			// ignore
+		}
 	},
 
 	focusInput() {
