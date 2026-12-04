@@ -420,17 +420,43 @@
 				throw new Error("Zotero 主窗口不可用，请稍后重试。");
 			}
 
-			const win = mainWindow.openDialog(
-				WINDOW_URL,
-				WINDOW_NAME,
-				"chrome,centerscreen,resizable,dialog=no,width=620,height=840",
-				payload || {}
-			);
-			winRef = win;
+			// Use nsIWindowWatcher instead of openDialog. openDialog's `dialog`
+			// handling can leave the main window in a stale modal/focus state on
+			// Zotero 9, which then blocks the item context menu from opening.
+			let win;
 			try {
-				win.addEventListener("unload", () => {
-					if (winRef === win) winRef = null;
-				}, { once: true });
+				win = Services.ww.openWindow(
+					mainWindow,
+					WINDOW_URL,
+					WINDOW_NAME,
+					"chrome,centerscreen,resizable,width=620,height=840",
+					payload || {}
+				);
+			}
+			catch (e) {
+				Zotero.logError(e);
+				win = mainWindow.openDialog(
+					WINDOW_URL,
+					WINDOW_NAME,
+					"chrome,centerscreen,resizable,width=620,height=840",
+					payload || {}
+				);
+			}
+			if (!win) {
+				throw new Error("无法打开 AI 对话窗口。");
+			}
+			winRef = win;
+			const clearWinRef = () => {
+				if (winRef === win) winRef = null;
+			};
+			try {
+				win.addEventListener("unload", clearWinRef, { once: true });
+			}
+			catch (e) {
+				// ignore
+			}
+			try {
+				win.addEventListener("close", clearWinRef, { once: true });
 			}
 			catch (e) {
 				// ignore
