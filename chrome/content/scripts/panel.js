@@ -36,10 +36,13 @@ var AskAIPanel = (function () {
 .askai-md th, .askai-md td { border: 1px solid rgba(127,127,127,0.3); padding: 3px 6px; }
 .askai-ctx { display: inline-block; margin-bottom: 5px; padding: 0 6px; border-radius: 99px; border: 1px solid rgba(127,127,127,0.3); font-size: 10px; opacity: 0.8; }
 .askai-usage { padding-top: 4px; font-size: 10px; opacity: 0.6; }
-.askai-panel-selection-bar { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; padding: 6px 10px; border: 1px solid rgba(64,114,229,0.4); border-radius: 8px; background: rgba(64,114,229,0.08); font-size: 11px; flex: 0 0 auto; }
+.askai-panel-selection-bar { display: flex; flex-direction: column; gap: 6px; margin: 0 12px 8px; padding: 8px 10px; border: 1px solid rgba(64,114,229,0.4); border-radius: 8px; background: rgba(64,114,229,0.08); font-size: 12px; flex: 0 0 auto; }
 .askai-panel-selection-bar[hidden] { display: none; }
-.askai-panel-selection-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.askai-panel-selection-clear { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.7; flex: 0 0 auto; }
+.askai-panel-selection-text { white-space: pre-wrap; word-break: break-word; line-height: 1.5; max-height: 7.5em; overflow: hidden; }
+.askai-panel-selection-bar.expanded .askai-panel-selection-text { max-height: none; overflow: visible; }
+.askai-panel-selection-actions { display: flex; align-items: center; justify-content: space-between; }
+.askai-panel-selection-expand { border: none; background: transparent; color: #4072e5; cursor: pointer; font-size: 11px; padding: 0; }
+.askai-panel-selection-clear { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.7; }
 .askai-panel-selection-clear:hover { opacity: 1; }
 .askai-panel-quick { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 8px; flex: 0 0 auto; }
 .askai-quickchip { padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(127,127,127,0.3); background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
@@ -50,7 +53,7 @@ var AskAIPanel = (function () {
 .askai-panel-resizer { position: absolute; top: 0; bottom: 0; inset-inline-start: -4px; width: 8px; cursor: col-resize; z-index: 2; }
 .askai-panel-resizer:hover { background: rgba(64,114,229,0.25); }
 .askai-panel-composer { display: flex; gap: 6px; padding: 8px 12px 10px; border-top: 1px solid rgba(127,127,127,0.2); flex: 0 0 auto; align-items: flex-end; }
-.askai-panel-input { flex: 1 1 auto; min-height: 34px; max-height: 120px; resize: vertical; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(127,127,127,0.3); background: transparent; color: inherit; font: inherit; font-size: 12px; }
+.askai-panel-input { flex: 1 1 auto; min-height: 60px; max-height: 240px; resize: vertical; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(127,127,127,0.3); background: transparent; color: inherit; font: inherit; font-size: 13px; }
 .askai-panel-input:focus { outline: none; border-color: #4072e5; }
 .askai-panel-send { width: 34px; height: 34px; border-radius: 8px; border: none; background: #4072e5; color: #ffffff; font-size: 14px; cursor: pointer; flex: 0 0 auto; }
 .askai-panel-send[disabled] { opacity: 0.5; cursor: default; }
@@ -140,19 +143,32 @@ var AskAIPanel = (function () {
 
 		const selectionBar = doc.createElement("div");
 		selectionBar.className = "askai-panel-selection-bar hidden";
-		const selectionText = doc.createElement("span");
+		const selectionText = doc.createElement("div");
 		selectionText.className = "askai-panel-selection-text";
+		const selectionActions = doc.createElement("div");
+		selectionActions.className = "askai-panel-selection-actions";
+		const selectionExpand = doc.createElement("button");
+		selectionExpand.className = "askai-panel-selection-expand";
+		selectionExpand.textContent = "展开";
+		selectionExpand.title = "展开/收起完整选中内容";
 		const selectionClear = doc.createElement("button");
 		selectionClear.className = "askai-panel-selection-clear";
 		selectionClear.textContent = "×";
 		selectionClear.title = "清除选中内容";
+		selectionExpand.addEventListener("click", () => {
+			const expanded = selectionBar.classList.toggle("expanded");
+			selectionExpand.textContent = expanded ? "收起" : "展开";
+		});
 		selectionClear.addEventListener("click", () => {
 			state.pendingSelection = "";
+			selectionBar.classList.remove("expanded");
+			selectionExpand.textContent = "展开";
 			renderQuick();
 			updateSelectionBar();
 			input.focus();
 		});
-		selectionBar.append(selectionText, selectionClear);
+		selectionActions.append(selectionExpand, selectionClear);
+		selectionBar.append(selectionText, selectionActions);
 
 		const usageLine = doc.createElement("div");
 		usageLine.className = "askai-panel-usage";
@@ -161,7 +177,7 @@ var AskAIPanel = (function () {
 		composer.className = "askai-panel-composer";
 		const input = doc.createElement("textarea");
 		input.className = "askai-panel-input";
-		input.rows = 1;
+		input.rows = 3;
 		input.placeholder = "针对这篇论文提问…（Enter 发送，Shift+Enter 换行）";
 		// Zotero's reader KeyboardManager treats arrow keys as annotation navigation
 		// unless the target looks editable; it only checks input[type=text] and
@@ -326,10 +342,11 @@ var AskAIPanel = (function () {
 
 		function updateSelectionBar() {
 			if (state.pendingSelection) {
-				selectionText.textContent = "已选中：" + state.pendingSelection.slice(0, 80);
+				selectionText.textContent = state.pendingSelection;
 				selectionBar.classList.remove("hidden");
 			}
 			else {
+				selectionText.textContent = "";
 				selectionBar.classList.add("hidden");
 			}
 		}

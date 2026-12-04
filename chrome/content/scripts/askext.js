@@ -508,6 +508,7 @@ var AskAIApp = {
 		});
 
 		window.addEventListener("unload", () => this.onUnload());
+		window.addEventListener("close", () => this.onUnload());
 	},
 
 	/* ------------------------------------------------------------- payload */
@@ -1752,6 +1753,8 @@ var AskAIApp = {
 	},
 
 	onUnload() {
+		if (this._unloaded) return;
+		this._unloaded = true;
 		try {
 			if (this.state.controller) this.state.controller.abort();
 		}
@@ -1786,7 +1789,7 @@ var AskAIApp = {
 	autoGrow() {
 		const el = this.els.input;
 		el.style.height = "auto";
-		el.style.height = Math.min(180, Math.max(44, el.scrollHeight)) + "px";
+		el.style.height = Math.min(240, Math.max(64, el.scrollHeight)) + "px";
 	},
 
 	toast(message, kind) {

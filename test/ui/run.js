@@ -223,6 +223,11 @@
 			document.querySelectorAll(".askai-panel-quick .askai-quickchip").length);
 		check("panel: selection bar shows text", (document.querySelector(".askai-panel-selection-text") || {}).textContent.indexOf("selected text for panel") !== -1,
 			(document.querySelector(".askai-panel-selection-text") || {}).textContent);
+		check("panel: selection expand button", !!document.querySelector(".askai-panel-selection-expand"));
+		const panelExpand = document.querySelector(".askai-panel-selection-expand");
+		panelExpand.click();
+		check("panel: selection expands", document.querySelector(".askai-panel-selection-bar").classList.contains("expanded"));
+		panelExpand.click();
 		check("panel: input contenteditable", document.querySelector(".askai-panel-input").getAttribute("contenteditable") === "true",
 			document.querySelector(".askai-panel-input").getAttribute("contenteditable"));
 		check("panel: settings + close buttons", document.querySelectorAll(".askai-panel-head .askai-panel-close").length === 2, document.querySelectorAll(".askai-panel-head .askai-panel-close").length); check("panel: resizer exists", !!document.querySelector(".askai-panel-resizer"));

@@ -801,8 +801,8 @@ window#askai-window {
 
 .askai-input {
 	flex: 1 1 auto;
-	min-height: 44px;
-	max-height: 180px;
+	min-height: 64px;
+	max-height: 240px;
 	resize: vertical;
 	padding: 8px 11px;
 	border-radius: 10px;

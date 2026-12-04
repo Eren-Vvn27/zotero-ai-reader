@@ -377,7 +377,18 @@
 			winRef = null;
 			try {
 				const mainWindow = Zotero.getMainWindow();
-				if (mainWindow) mainWindow.focus();
+				if (mainWindow) {
+					mainWindow.focus();
+					const tree = mainWindow.document && mainWindow.document.getElementById("zotero-items-tree");
+					if (tree) {
+						try {
+							tree.focus();
+						}
+						catch (e) {
+							// ignore
+						}
+					}
+				}
 			}
 			catch (e) {
 				Zotero.logError(e);
