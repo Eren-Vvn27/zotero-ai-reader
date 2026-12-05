@@ -37,14 +37,14 @@ AI 会先读取整篇论文的正文，再回答你针对选中内容（或整�
 
 ### 方式一：直接安装（推荐）
 
-1. 下载 `dist/zotero-ai-reader-0.2.7.xpi`。
+1. 下载 `dist/zotero-ai-reader-0.2.8.xpi`。
 2. 打开 Zotero → `工具 → 插件 → 右上角齿轮 → Install Plugin From File…`，选择该 `.xpi`。
 3. 重启 Zotero。
 
 ### 方式二：从源码构建
 
 ```powershell
-# 生成 dist/zotero-ai-reader-0.2.7.xpi
+# 生成 dist/zotero-ai-reader-0.2.8.xpi
 powershell -NoProfile -ExecutionPolicy Bypass -File build/build.ps1
 ```
 

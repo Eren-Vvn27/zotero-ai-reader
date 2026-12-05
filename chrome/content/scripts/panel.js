@@ -44,6 +44,8 @@ var AskAIPanel = (function () {
 .askai-panel-selection-expand { border: none; background: transparent; color: #4072e5; cursor: pointer; font-size: 11px; padding: 0; }
 .askai-panel-selection-clear { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.7; }
 .askai-panel-selection-clear:hover { opacity: 1; }
+.askai-panel-selection-block { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,0.14); }
+.askai-panel-selection-block.expanded .askai-panel-selection-text { max-height: none; overflow: visible; }
 .askai-panel-quick { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 8px; flex: 0 0 auto; }
 .askai-quickchip { padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(127,127,127,0.3); background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
 .askai-quickchip:hover { border-color: #4072e5; color: #4072e5; }
@@ -416,11 +418,24 @@ var AskAIPanel = (function () {
 		effortSelect.addEventListener("change", () => savePatch({ reasoningEffort: effortSelect.value }));
 		renderControls();
 
+		function buildCollapsibleSelection(selection) {
+			const block = el("div", "askai-panel-selection-block");
+			const text = el("div", "askai-panel-selection-text", String(selection || ""));
+			const toggle = el("button", "askai-panel-selection-expand", "展开");
+			toggle.type = "button";
+			toggle.addEventListener("click", () => {
+				const expanded = block.classList.toggle("expanded");
+				toggle.textContent = expanded ? "收起" : "展开";
+			});
+			block.append(text, toggle);
+			return block;
+		}
+
 		function appendUser(question, selection) {
 			const wrap = el("div", "askai-msg askai-msg-user");
 			const bubble = el("div", "askai-bubble askai-bubble-user");
 			if (selection) {
-				bubble.appendChild(el("div", "askai-panel-selection", "选中内容：" + selection.slice(0, 60)));
+				bubble.appendChild(buildCollapsibleSelection(selection));
 			}
 			bubble.appendChild(el("div", null, question));
 			wrap.appendChild(bubble);

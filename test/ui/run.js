@@ -252,6 +252,13 @@ check("panel: controls present", document.querySelectorAll(".askai-panel-select"
 			return usageEl && usageEl.textContent.indexOf("本次") !== -1;
 		}, 15000, "panel usage");
 		check("panel: answer rendered", (document.querySelector("#askai-reader-panel .askai-md") || {}).textContent.indexOf("核心假设") !== -1);
+		check("panel: user selection block", !!document.querySelector(".askai-msg-user .askai-panel-selection-block"));
+		const userSelBlock = document.querySelector(".askai-msg-user .askai-panel-selection-block");
+		if (userSelBlock) {
+			const userSelToggle = userSelBlock.querySelector(".askai-panel-selection-expand");
+			userSelToggle.click();
+			check("panel: user selection expands", userSelBlock.classList.contains("expanded"));
+		}
 		check("panel: cfg stream", state.config.stream, state.config.stream); const lastReq = state.requests[state.requests.length - 1]; check("panel: last request stream", lastReq && lastReq.stream, lastReq && lastReq.stream); check("panel: usage line", (document.querySelector(".askai-panel-usage") || {}).textContent, (document.querySelector(".askai-panel-usage") || {}).textContent); check("panel: usage shown", ((document.querySelector("#askai-reader-panel .askai-usage") || {}).textContent || "").indexOf("缓存命中") !== -1,
 			(document.querySelector("#askai-reader-panel .askai-usage") || {}).textContent);
 		panel.destroy();
