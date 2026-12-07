@@ -374,25 +374,10 @@
 		 * window so its context menus keep working after the dialog is closed.
 		 */
 		onWindowClosed() {
+			// The window is parentless, so focus returns to the main window
+			// automatically. Do not touch the main window here: focusing its item
+			// tree during teardown can itself disturb the context menu.
 			winRef = null;
-			try {
-				const mainWindow = Zotero.getMainWindow();
-				if (mainWindow) {
-					mainWindow.focus();
-					const tree = mainWindow.document && mainWindow.document.getElementById("zotero-items-tree");
-					if (tree) {
-						try {
-							tree.focus();
-						}
-						catch (e) {
-							// ignore
-						}
-					}
-				}
-			}
-			catch (e) {
-				Zotero.logError(e);
-			}
 		},
 
 		open(payload) {
@@ -420,13 +405,15 @@
 				throw new Error("Zotero 主窗口不可用，请稍后重试。");
 			}
 
-			// Use nsIWindowWatcher instead of openDialog. openDialog's `dialog`
-			// handling can leave the main window in a stale modal/focus state on
-			// Zotero 9, which then blocks the item context menu from opening.
+			// Open WITHOUT a parent window. When the main window is passed as the
+			// parent, Gecko treats the dialog as dependent and, on Zotero 9, can
+			// leave the main window in a state where its item context menu stops
+			// opening after the dialog closes. A parentless chrome window avoids
+			// that (matches how other plugins like PDF Translate open panels).
 			let win;
 			try {
 				win = Services.ww.openWindow(
-					mainWindow,
+					null,
 					WINDOW_URL,
 					WINDOW_NAME,
 					"chrome,centerscreen,resizable,width=620,height=840",
@@ -435,12 +422,6 @@
 			}
 			catch (e) {
 				Zotero.logError(e);
-				win = mainWindow.openDialog(
-					WINDOW_URL,
-					WINDOW_NAME,
-					"chrome,centerscreen,resizable,width=620,height=840",
-					payload || {}
-				);
 			}
 			if (!win) {
 				throw new Error("无法打开 AI 对话窗口。");
