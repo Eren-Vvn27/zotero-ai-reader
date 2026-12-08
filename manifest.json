@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "AI 论文助手 (Zotero Ask AI)",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "description": "在 Zotero 中选中论文内容，一键让 AI 基于论文全文回答问题。",
   "author": "Sonny Boy",
   "icons": {

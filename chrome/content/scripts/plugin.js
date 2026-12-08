@@ -661,8 +661,16 @@
 					target: "main/menubar/tools",
 					menus: [{
 						menuType: "menuitem",
-						l10nID: "askai-menu-open",
-						icon: "chrome://askai/content/icons/askai-16.svg",
+						onShowing: (event, context) => {
+							try {
+								if (context && context.menuElem) {
+									context.menuElem.setAttribute("label", "AI 论文助手：打开对话窗口");
+								}
+							}
+							catch (e) {
+								// ignore
+							}
+						},
 						onCommand: () => {
 							setTimeout(() => {
 								try {
@@ -682,8 +690,16 @@
 					target: "main/library/item",
 					menus: [{
 						menuType: "menuitem",
-						l10nID: "askai-menu-read-item",
-						icon: "chrome://askai/content/icons/askai-16.svg",
+						onShowing: (event, context) => {
+							try {
+								if (context && context.menuElem) {
+									context.menuElem.setAttribute("label", "用 AI 阅读这篇论文");
+								}
+							}
+							catch (e) {
+								// ignore
+							}
+						},
 						onCommand: (event, context) => {
 							const items = (context && context.items) || [];
 							const target = items.find((item) => item && (item.isRegularItem?.() || item.isAttachment?.()));
