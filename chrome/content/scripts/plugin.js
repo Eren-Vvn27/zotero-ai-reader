@@ -664,12 +664,14 @@
 						l10nID: "askai-menu-open",
 						icon: "chrome://askai/content/icons/askai-16.svg",
 						onCommand: () => {
-							try {
-								this.open({ kind: "blank" });
-							}
-							catch (e) {
-								Zotero.logError(e);
-							}
+							setTimeout(() => {
+								try {
+									this.open({ kind: "blank" });
+								}
+								catch (e) {
+									Zotero.logError(e);
+								}
+							}, 0);
 						}
 					}]
 				});
@@ -686,15 +688,22 @@
 							const items = (context && context.items) || [];
 							const target = items.find((item) => item && (item.isRegularItem?.() || item.isAttachment?.()));
 							if (!target) return;
-							try {
-								this.open({
-									kind: "item",
-									itemID: target.id
-								});
-							}
-							catch (e) {
-								Zotero.logError(e);
-							}
+							const itemID = target.id;
+							// Defer so the context menu fully closes (popuphidden)
+							// before we create a new window; opening synchronously
+							// inside the command handler can leave Zotero's item
+							// context menu in a broken state.
+							setTimeout(() => {
+								try {
+									this.open({
+										kind: "item",
+										itemID: itemID
+									});
+								}
+								catch (e) {
+									Zotero.logError(e);
+								}
+							}, 0);
 						}
 					}]
 				});
@@ -772,12 +781,14 @@
 				btn.setAttribute("tooltiptext", "打开 AI 论文助手：基于论文全文问答");
 				btn.setAttribute("tabindex", "-1");
 				btn.addEventListener("command", () => {
-					try {
-						this.open({ kind: "blank" });
-					}
-					catch (e) {
-						Zotero.logError(e);
-					}
+					setTimeout(() => {
+						try {
+							this.open({ kind: "blank" });
+						}
+						catch (e) {
+							Zotero.logError(e);
+						}
+					}, 0);
 				});
 				toolbar.appendChild(btn);
 				Zotero.debug("[askai] toolbar button added");
