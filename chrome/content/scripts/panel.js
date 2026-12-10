@@ -32,6 +32,15 @@ var AskAIPanel = (function () {
 .askai-md li { margin: 1px 0; }
 .askai-md pre { margin: 6px 0; padding: 8px; border-radius: 6px; background: rgba(127,127,127,0.12); overflow-x: auto; font-size: 11px; }
 .askai-md code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+.askai-math { font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif; font-style: italic; }
+.askai-math-block { display: block; text-align: center; margin: 8px 0; padding: 8px; overflow-x: auto; font-size: 14px; }
+.askai-math sup, .askai-math sub { font-size: 0.75em; line-height: 0; }
+.askai-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 2px; }
+.askai-frac-num { border-bottom: 1px solid currentColor; padding: 0 3px; }
+.askai-frac-den { padding: 0 3px; }
+.askai-sqrt-body { border-top: 1px solid currentColor; padding: 0 1px 0 3px; }
+.askai-overline { text-decoration: overline; }
+.askai-underline { text-decoration: underline; }
 .askai-md table { border-collapse: collapse; margin: 6px 0; font-size: 11px; }
 .askai-md th, .askai-md td { border: 1px solid rgba(127,127,127,0.3); padding: 3px 6px; }
 .askai-ctx { display: inline-block; margin-bottom: 5px; padding: 0 6px; border-radius: 99px; border: 1px solid rgba(127,127,127,0.3); font-size: 10px; opacity: 0.8; }

@@ -710,6 +710,19 @@ var AskAICore = (function () {
 				continue;
 			}
 
+			// Display math $$ ... $$
+			if (/^\s*\$\$/.test(line)) {
+				const mathLines = [];
+				i++;
+				while (i < lines.length && !/\$\$\s*$/.test(lines[i])) {
+					mathLines.push(lines[i]);
+					i++;
+				}
+				if (i < lines.length) i++; // consume the closing $$
+				blocks.push({ type: "math", text: mathLines.join("\n") });
+				continue;
+			}
+
 			if (/^\s*([-*_])\s*(?:\1\s*){2,}$/.test(line)) {
 				blocks.push({ type: "hr" });
 				i++;
@@ -812,9 +825,20 @@ var AskAICore = (function () {
 				case "code":
 					parent.appendChild(el(doc, "code", "askai-inline-code", node.text));
 					break;
-				case "math":
-					parent.appendChild(el(doc, "span", "askai-math", node.text));
+				case "math": {
+					const span = el(doc, "span", "askai-math");
+					try {
+						const range = doc.createRange();
+						range.selectNodeContents(span);
+						const frag = range.createContextualFragment(renderTeX(node.text));
+						span.appendChild(frag);
+					}
+					catch (e) {
+						span.textContent = node.text;
+					}
+					parent.appendChild(span);
 					break;
+				}
 				case "link": {
 					const a = el(doc, "a", "askai-link", node.text);
 					a.setAttribute("href", node.href);
@@ -842,6 +866,19 @@ var AskAICore = (function () {
 
 	function renderBlock(block, doc) {
 		switch (block.type) {
+			case "math": {
+				const div = el(doc, "div", "askai-math askai-math-block");
+				try {
+					const range = doc.createRange();
+					range.selectNodeContents(div);
+					const frag = range.createContextualFragment(renderTeX(block.text));
+					div.appendChild(frag);
+				}
+				catch (e) {
+					div.textContent = block.text;
+				}
+				return div;
+			}
 			case "heading": {
 				const level = Math.min(6, Math.max(1, block.level));
 				const h = el(doc, "h" + level, "askai-md-h" + level);
@@ -923,6 +960,101 @@ var AskAICore = (function () {
 			.replace(/'/g, "&#39;");
 	}
 
+	const TEX_SYMBOLS = {
+		"\\times": "×", "\\cdot": "·", "\\pm": "±", "\\mp": "∓", "\\ast": "∗", "\\star": "⋆",
+		"\\leq": "≤", "\\le": "≤", "\\geq": "≥", "\\ge": "≥", "\\neq": "≠", "\\ne": "≠",
+		"\\approx": "≈", "\\sim": "∼", "\\simeq": "≃", "\\cong": "≅", "\\propto": "∝", "\\equiv": "≡",
+		"\\infty": "∞", "\\partial": "∂", "\\nabla": "∇", "\\ell": "ℓ",
+		"\\in": "∈", "\\notin": "∉", "\\ni": "∋", "\\not\\in": "∉",
+		"\\subset": "⊂", "\\subseteq": "⊆", "\\supset": "⊃", "\\supseteq": "⊇", "\\subsetneq": "⊊",
+		"\\cup": "∪", "\\cap": "∩", "\\setminus": "∖", "\\bigcup": "⋃", "\\bigcap": "⋂",
+		"\\forall": "∀", "\\exists": "∃", "\\nexists": "∄", "\\neg": "¬", "\\land": "∧", "\\lor": "∨",
+		"\\oplus": "⊕", "\\otimes": "⊗", "\\circ": "∘", "\\bullet": "∙",
+		"\\rightarrow": "→", "\\to": "→", "\\leftarrow": "←", "\\leftrightarrow": "↔", "\\mapsto": "↦",
+		"\\Rightarrow": "⇒", "\\Leftarrow": "⇐", "\\Leftrightarrow": "⇔", "\\Longrightarrow": "⟹",
+		"\\sum": "∑", "\\prod": "∏", "\\int": "∫", "\\oint": "∮", "\\iint": "∬", "\\iiint": "∭",
+		"\\lim": "lim", "\\min": "min", "\\max": "max", "\\sup": "sup", "\\inf": "inf",
+		"\\cdots": "⋯", "\\ldots": "…", "\\vdots": "⋮", "\\ddots": "⋱", "\\dots": "…",
+		"\\langle": "⟨", "\\rangle": "⟩", "\\lVert": "‖", "\\rVert": "‖", "\\|": "‖",
+		"\\big(": "(", "\\Big(": "(", "\\bigg(": "(", "\\Bigg(": "(",
+		"\\big)": ")", "\\Big)": ")", "\\bigg)": ")", "\\Bigg)": ")",
+		"\\left(": "(", "\\right)": ")", "\\left[": "[", "\\right]": "]",
+		"\\left\\{": "{", "\\right\\}": "}", "\\left|": "|", "\\right|": "|", "\\left\\|": "‖", "\\right\\|": "‖",
+		"\\quad": "  ", "\\qquad": "    ", "\\;": " ", "\\:": " ", "\\,": "", "\\!": "", "\\ ": " ",
+		"\\%": "%", "\\#": "#", "\\&": "&"
+	};
+
+	const TEX_GREEK = {
+		"\\alpha": "α", "\\beta": "β", "\\gamma": "γ", "\\delta": "δ",
+		"\\epsilon": "ϵ", "\\varepsilon": "ε", "\\zeta": "ζ", "\\eta": "η",
+		"\\theta": "θ", "\\vartheta": "ϑ", "\\iota": "ι", "\\kappa": "κ",
+		"\\lambda": "λ", "\\mu": "μ", "\\nu": "ν", "\\xi": "ξ",
+		"\\pi": "π", "\\varpi": "ϖ", "\\rho": "ρ", "\\varrho": "ϱ",
+		"\\sigma": "σ", "\\varsigma": "ς", "\\tau": "τ", "\\upsilon": "υ",
+		"\\phi": "ϕ", "\\varphi": "φ", "\\chi": "χ", "\\psi": "ψ", "\\omega": "ω",
+		"\\Gamma": "Γ", "\\Delta": "Δ", "\\Theta": "Θ", "\\Lambda": "Λ",
+		"\\Xi": "Ξ", "\\Pi": "Π", "\\Sigma": "Σ", "\\Upsilon": "Υ",
+		"\\Phi": "Φ", "\\Psi": "Ψ", "\\Omega": "Ω"
+	};
+
+	/**
+	 * Render a small, common subset of LaTeX math to HTML (Unicode glyphs plus
+	 * <sup>/<sub>/<span> for fractions and roots). Full MathJax/KaTeX is not
+	 * available offline in the plugin sandbox, so this covers the notation that
+	 * shows up most often in paper answers.
+	 */
+	function renderTeX(tex) {
+		let s = escapeHTML(String(tex == null ? "" : tex));
+
+		// \frac{num}{den}
+		s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (m, num, den) =>
+			'<span class="askai-frac"><span class="askai-frac-num">' + renderTeX(num) + '</span><span class="askai-frac-den">' + renderTeX(den) + '</span></span>');
+
+		// \sqrt{...} and \sqrt[n]{...}
+		s = s.replace(/\\sqrt(?:\[([^\]]*)\])?\{([^{}]*)\}/g, (m, n, body) => {
+			const idx = n ? '<sup class="askai-sqrt-index">' + renderTeX(n) + '</sup>' : '';
+			return '<span class="askai-sqrt">' + idx + '√<span class="askai-sqrt-body">' + renderTeX(body) + '</span></span>';
+		});
+
+		// Text / styling wrappers
+		s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+		s = s.replace(/\\mathrm\{([^{}]*)\}/g, '$1');
+		s = s.replace(/\\mathbf\{([^{}]*)\}/g, '<b>$1</b>');
+		s = s.replace(/\\mathit\{([^{}]*)\}/g, '<i>$1</i>');
+		s = s.replace(/\\mathsf\{([^{}]*)\}/g, '$1');
+		s = s.replace(/\\mathcal\{([^{}]*)\}/g, '$1');
+
+		// Accents over a single argument
+		s = s.replace(/\\vec\{([^{}]*)\}/g, '$1⃗');
+		s = s.replace(/\\hat\{([^{}]*)\}/g, '$1̂');
+		s = s.replace(/\\widehat\{([^{}]*)\}/g, '$1̂');
+		s = s.replace(/\\bar\{([^{}]*)\}/g, '$1̄');
+		s = s.replace(/\\overline\{([^{}]*)\}/g, '<span class="askai-overline">$1</span>');
+		s = s.replace(/\\underline\{([^{}]*)\}/g, '<span class="askai-underline">$1</span>');
+		s = s.replace(/\\tilde\{([^{}]*)\}/g, '$1̃');
+		s = s.replace(/\\dot\{([^{}]*)\}/g, '$1̇');
+		s = s.replace(/\\ddot\{([^{}]*)\}/g, '$1̈');
+
+		// Blackboard bold
+		s = s.replace(/\\mathbb\{([^{}]*)\}/g, (m, body) => ({
+			R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ", H: "ℍ", P: "ℙ", E: "𝔼"
+		})[body] || body);
+
+		// Named symbols and Greek letters (longest first to avoid partial matches)
+		for (const [cmd, ch] of Object.entries(TEX_SYMBOLS)) s = s.split(cmd).join(ch);
+		for (const [cmd, ch] of Object.entries(TEX_GREEK)) s = s.split(cmd).join(ch);
+
+		// ^{...} and _{...}
+		s = s.replace(/\^\{([^{}]*)\}/g, (m, body) => '<sup>' + renderTeX(body) + '</sup>');
+		s = s.replace(/_\{([^{}]*)\}/g, (m, body) => '<sub>' + renderTeX(body) + '</sub>');
+
+		// Single-character super/subscripts (only ASCII letters/digits)
+		s = s.replace(/\^([A-Za-z0-9])/g, '<sup>$1</sup>');
+		s = s.replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>');
+
+		return s;
+	}
+
 	function inlineToHTML(nodes) {
 		return nodes.map((node) => {
 			switch (node.type) {
@@ -937,7 +1069,7 @@ var AskAICore = (function () {
 				case "code":
 					return '<code class="askai-inline-code">' + escapeHTML(node.text) + "</code>";
 				case "math":
-					return '<span class="askai-math">' + escapeHTML(node.text) + "</span>";
+					return '<span class="askai-math">' + renderTeX(node.text) + "</span>";
 				case "link": {
 					const href = /^https?:\/\//i.test(node.href) ? node.href : "#";
 					return '<a class="askai-link" href="' + escapeHTML(href) + '">' + escapeHTML(node.text) + "</a>";
@@ -960,6 +1092,9 @@ var AskAICore = (function () {
 					break;
 				case "paragraph":
 					out.push("<p>" + inlineToHTML(parseInline(block.text)) + "</p>");
+					break;
+				case "math":
+					out.push('<div class="askai-math askai-math-block">' + renderTeX(block.text) + "</div>");
 					break;
 				case "code":
 					out.push('<pre class="askai-code"><code>' + escapeHTML(block.text) + "</code></pre>");
@@ -1027,6 +1162,7 @@ var AskAICore = (function () {
 		parseMarkdown,
 		renderMarkdown,
 		markdownToHTML,
+		renderTeX,
 		escapeHTML,
 		formatChars
 	};

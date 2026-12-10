@@ -442,11 +442,53 @@ window#askai-window {
 }
 
 .askai-math {
-	font-family: ui-monospace, Consolas, monospace;
-	background: var(--askai-code);
-	padding: 0 4px;
-	border-radius: 4px;
-	font-size: 12px;
+	font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif;
+	font-style: italic;
+}
+
+.askai-math-block {
+	display: block;
+	text-align: center;
+	margin: 8px 0;
+	padding: 8px;
+	overflow-x: auto;
+	font-size: 14px;
+}
+
+.askai-math sup,
+.askai-math sub {
+	font-size: 0.75em;
+	line-height: 0;
+}
+
+.askai-frac {
+	display: inline-flex;
+	flex-direction: column;
+	vertical-align: middle;
+	text-align: center;
+	margin: 0 2px;
+}
+
+.askai-frac-num {
+	border-bottom: 1px solid currentColor;
+	padding: 0 3px;
+}
+
+.askai-frac-den {
+	padding: 0 3px;
+}
+
+.askai-sqrt-body {
+	border-top: 1px solid currentColor;
+	padding: 0 1px 0 3px;
+}
+
+.askai-overline {
+	text-decoration: overline;
+}
+
+.askai-underline {
+	text-decoration: underline;
 }
 
 .askai-table-wrap {

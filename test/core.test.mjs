@@ -318,3 +318,14 @@ test("normalizeUsage / formatUsage summarize input, output and cache hits", () =
 	assert.equal(core.normalizeUsage(null), null);
 	assert.equal(core.formatUsage(null), "");
 });
+
+test("renderTeX renders superscripts, subscripts, fractions, roots and symbols", () => {
+	assert.equal(core.renderTeX("E = mc^2"), "E = mc<sup>2</sup>");
+	assert.ok(core.renderTeX("x_{i+1}").includes("<sub>i+1</sub>"), core.renderTeX("x_{i+1}"));
+	assert.ok(core.renderTeX("\\frac{a}{b}").includes("askai-frac-num"), core.renderTeX("\\frac{a}{b}"));
+	assert.ok(core.renderTeX("\\sqrt{x}").includes("askai-sqrt-body"), core.renderTeX("\\sqrt{x}"));
+	assert.equal(core.renderTeX("\\alpha + \\beta"), "α + β");
+	assert.ok(core.renderTeX("\\sum_{i=1}^{n}").includes("<sub>i=1</sub>"), core.renderTeX("\\sum_{i=1}^{n}"));
+	assert.equal(core.renderTeX("a \\times b \\leq c"), "a × b ≤ c");
+	assert.ok(core.renderTeX("\\mathbb{R}").includes("ℝ"), core.renderTeX("\\mathbb{R}"));
+});

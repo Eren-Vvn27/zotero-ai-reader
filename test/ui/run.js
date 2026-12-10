@@ -95,6 +95,13 @@
 		check("assistant: markdown bold", !!document.querySelector(".askai-md strong"));
 		check("assistant: markdown list", document.querySelectorAll(".askai-md li").length >= 2, document.querySelectorAll(".askai-md li").length);
 		check("assistant: markdown table", !!document.querySelector(".askai-md table"));
+		// 公式渲染：renderMarkdown 应把 $...$ 渲染成带 <sup> 的 .askai-math
+		{
+			const mathHost = document.createElement("div");
+			mathHost.appendChild(AskAICore.renderMarkdown(AskAICore.parseMarkdown("能量 $E=mc^2$ 与 $x_{i+1}$"), document));
+			check("math: inline sup rendered", !!mathHost.querySelector(".askai-math sup"), mathHost.innerHTML);
+			check("math: inline sub rendered", !!mathHost.querySelector(".askai-math sub"), mathHost.innerHTML);
+		}
 		check("assistant: context chip", /全文/.test(text(".askai-ctx")), text(".askai-ctx"));
 		check("assistant: actions visible", document.querySelectorAll(".askai-actions:not(.hidden) .askai-action").length === 4, document.querySelectorAll(".askai-actions .askai-action").length);
 		check("watermark: header brand mark", !!document.querySelector(".askai-header .askai-brand-mark"));
