@@ -1,6 +1,6 @@
 {
   "name": "zotero-ai-reader",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "private": true,
   "author": "Sonny Boy",
   "description": "Zotero plugin: select paper text, ask AI with full-paper context",

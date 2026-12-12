@@ -828,10 +828,7 @@ var AskAICore = (function () {
 				case "math": {
 					const span = el(doc, "span", "askai-math");
 					try {
-						const range = doc.createRange();
-						range.selectNodeContents(span);
-						const frag = range.createContextualFragment(renderTeX(node.text));
-						span.appendChild(frag);
+						span.innerHTML = renderTeX(node.text);
 					}
 					catch (e) {
 						span.textContent = node.text;
@@ -869,10 +866,7 @@ var AskAICore = (function () {
 			case "math": {
 				const div = el(doc, "div", "askai-math askai-math-block");
 				try {
-					const range = doc.createRange();
-					range.selectNodeContents(div);
-					const frag = range.createContextualFragment(renderTeX(block.text));
-					div.appendChild(frag);
+					div.innerHTML = renderTeX(block.text);
 				}
 				catch (e) {
 					div.textContent = block.text;
