@@ -34,11 +34,22 @@ window#askai-window {
 	font-size: 13px;
 	line-height: 1.5;
 	overflow: hidden;
+	user-select: text;
+	-moz-user-select: text;
 }
 
 #askai-root *,
 #askai-root {
 	box-sizing: border-box;
+}
+
+/* Answers are selectable/copyable; UI controls should not select on click. */
+#askai-root button,
+#askai-root .askai-quickchip,
+#askai-root .askai-action,
+#askai-root .askai-hint-select {
+	user-select: none;
+	-moz-user-select: none;
 }
 
 /* Baseline display rules. :where() keeps specificity at 0 so class rules win. */

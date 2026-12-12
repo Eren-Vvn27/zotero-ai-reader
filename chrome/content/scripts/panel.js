@@ -10,10 +10,11 @@ var AskAIPanel = (function () {
 	"use strict";
 
 	const PANEL_CSS = `
-.askai-reader-panel { position: fixed; top: 0; right: 0; width: 380px; max-width: 92vw; height: 100%; z-index: 2147483000; display: flex; flex-direction: column; background: #ffffff; color: #1f2328; border-left: 1px solid rgba(0,0,0,0.14); box-shadow: -10px 0 28px rgba(0,0,0,0.14); font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px; line-height: 1.55; }
+.askai-reader-panel { position: fixed; top: 0; right: 0; width: 380px; max-width: 92vw; height: 100%; z-index: 2147483000; display: flex; flex-direction: column; background: #ffffff; color: #1f2328; border-left: 1px solid rgba(0,0,0,0.14); box-shadow: -10px 0 28px rgba(0,0,0,0.14); font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px; line-height: 1.55; user-select: text; -moz-user-select: text; }
 .askai-reader-panel[hidden] { display: none; }
 @media (prefers-color-scheme: dark) { .askai-reader-panel { background: #1e1f22; color: #e7e7e8; border-left-color: rgba(255,255,255,0.12); } }
 .askai-reader-panel * { box-sizing: border-box; }
+.askai-reader-panel button, .askai-reader-panel .askai-quickchip { user-select: none; -moz-user-select: none; }
 .askai-panel-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid rgba(127,127,127,0.2); flex: 0 0 auto; }
 .askai-panel-title { font-weight: 600; white-space: nowrap; }
 .askai-panel-sub { flex: 1; font-size: 11px; opacity: 0.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
