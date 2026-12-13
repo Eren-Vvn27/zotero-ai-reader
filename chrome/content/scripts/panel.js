@@ -27,7 +27,8 @@ var AskAIPanel = (function () {
 .askai-bubble-user { background: #4072e5; color: #ffffff; max-width: 88%; }
 .askai-bubble-ai { background: rgba(127,127,127,0.1); width: 100%; }
 @media (prefers-color-scheme: dark) { .askai-bubble-ai { background: rgba(255,255,255,0.07); } }
-.askai-md { overflow-wrap: anywhere; }
+.askai-md { overflow-wrap: anywhere; -moz-user-select: text; user-select: text; cursor: text; }
+.askai-md * { -moz-user-select: text; user-select: text; }
 .askai-md p { margin: 0 0 6px; white-space: pre-wrap; }
 .askai-md ul, .askai-md ol { margin: 0 0 6px; padding-inline-start: 20px; }
 .askai-md li { margin: 1px 0; }

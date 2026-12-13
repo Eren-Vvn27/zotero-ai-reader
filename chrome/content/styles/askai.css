@@ -8,6 +8,8 @@
 
 window#askai-window {
 	background: var(--askai-bg, #ffffff);
+	-moz-user-select: text;
+	user-select: text;
 }
 
 #askai-root {
@@ -352,6 +354,15 @@ window#askai-window {
 .askai-md {
 	font-size: 13px;
 	line-height: 1.68;
+	-moz-user-select: text;
+	user-select: text;
+	cursor: text;
+}
+
+.askai-md * {
+	-moz-user-select: text;
+	user-select: text;
+	cursor: text;
 }
 
 .askai-md > :first-child {
