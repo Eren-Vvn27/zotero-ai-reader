@@ -116,7 +116,8 @@
 				defaultQuestion: DEFAULTS.defaultQuestion,
 				systemPrompt: DEFAULTS.systemPrompt,
 				extraHeaders: DEFAULTS.extraHeaders,
-				debug: DEFAULTS.debug
+				debug: DEFAULTS.debug,
+				theme: DEFAULTS.theme
 			};
 		},
 
@@ -141,7 +142,8 @@
 				defaultQuestion: String(this.getPref("defaultQuestion") || DEFAULT_QUESTION),
 				systemPrompt: String(this.getPref("systemPrompt") || ""),
 				extraHeaders: String(this.getPref("extraHeaders") || ""),
-				debug: !!this.getPref("debug")
+				debug: !!this.getPref("debug"),
+				theme: String(this.getPref("theme") || "cyber")
 			};
 		},
 
@@ -163,6 +165,7 @@
 			this.setPref("systemPrompt", String(cfg.systemPrompt || ""));
 			this.setPref("extraHeaders", String(cfg.extraHeaders || ""));
 			this.setPref("debug", !!cfg.debug);
+			this.setPref("theme", String(cfg.theme || "cyber"));
 			return this.getConfig();
 		},
 
@@ -183,6 +186,7 @@
 			this.setPref("systemPrompt", DEFAULTS.systemPrompt);
 			this.setPref("extraHeaders", DEFAULTS.extraHeaders);
 			this.setPref("debug", DEFAULTS.debug);
+			this.setPref("theme", DEFAULTS.theme);
 			return this.getConfig();
 		},
 
