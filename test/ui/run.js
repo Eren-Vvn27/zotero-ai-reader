@@ -214,6 +214,7 @@
 			api: window.Zotero.AskAI
 		});
 		check("panel: root appended", !!document.querySelector("#askai-reader-panel"));
+		check("panel: theme applied", document.getElementById("askai-reader-panel").dataset.theme === "cyber", document.getElementById("askai-reader-panel").dataset.theme);
 		panel.show();
 		await wait(200);
 		check("panel: sub after show", (document.querySelector(".askai-panel-sub") || {}).textContent,

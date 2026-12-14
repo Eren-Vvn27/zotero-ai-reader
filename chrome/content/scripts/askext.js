@@ -181,7 +181,9 @@ var AskAIApp = {
 		try {
 			this.buildUI();
 			this.bindEvents();
-			this.fillForm(this.getConfig());
+			const cfg = this.getConfig();
+			this.fillForm(cfg);
+			this.applyTheme(cfg.theme);
 			this.updateHint();
 			this.renderEmpty();
 			this.setEmptyVisible(true);
@@ -388,6 +390,13 @@ var AskAIApp = {
 		els.stream = h("input", { type: "checkbox", class: "askai-checkbox", id: "askai-set-stream" });
 		els.autoSend = h("input", { type: "checkbox", class: "askai-checkbox", id: "askai-set-autosend" });
 		els.debug = h("input", { type: "checkbox", class: "askai-checkbox", id: "askai-set-debug" });
+		els.theme = selectEl([
+			{ value: "cyber", label: "赛博霓虹（深色）" },
+			{ value: "dark", label: "暗夜" },
+			{ value: "paper", label: "纸感" },
+			{ value: "light", label: "清爽白" }
+		], "cyber");
+		els.theme.id = "askai-set-theme";
 		els.defaultQuestion = textArea(3, "选中文字后自动发送的问题");
 		els.defaultQuestion.id = "askai-set-default-question";
 		els.systemPrompt = textArea(4, "留空使用内置的学术阅读提示词");
@@ -425,6 +434,9 @@ var AskAIApp = {
 
 			h("div", { class: "askai-section-title", text: "论文上下文" }),
 			this.field("最大上下文字符数", els.maxContextChars, "论文总字数不超过该值时发送全文；超过时自动改为检索最相关段落"),
+
+			h("div", { class: "askai-section-title", text: "界面" }),
+			this.field("主题", els.theme, "切换聊天窗口与面板的配色，保存后立即生效"),
 
 			h("div", { class: "askai-section-title", text: "交互行为" }),
 			this.checkRow(els.stream, "流式输出", "边生成边显示；若接口不支持可关闭"),
@@ -488,6 +500,7 @@ var AskAIApp = {
 		els.input.addEventListener("input", () => this.autoGrow());
 
 		els.send.addEventListener("click", () => this.onSendClick());
+		els.theme.addEventListener("change", () => this.applyTheme(els.theme.value));
 		els.quickModel.addEventListener("change", () => this.saveQuickConfig({ model: els.quickModel.value }));
 		els.quickThinking.addEventListener("change", () => this.saveQuickConfig({ thinking: els.quickThinking.value }));
 		els.quickEffort.addEventListener("change", () => this.saveQuickConfig({ reasoningEffort: els.quickEffort.value }));
@@ -1441,6 +1454,11 @@ var AskAIApp = {
 
 	/* -------------------------------------------------------------- settings */
 
+	applyTheme(theme) {
+		const root = document.getElementById("askai-root");
+		if (root) root.dataset.theme = theme || "cyber";
+	},
+
 	fillForm(cfg) {
 		const els = this.els;
 		els.provider.value = PRESETS[cfg.provider] ? cfg.provider : "custom";
@@ -1459,6 +1477,7 @@ var AskAIApp = {
 		els.systemPrompt.value = cfg.systemPrompt || "";
 		els.extraHeaders.value = cfg.extraHeaders || "";
 		els.debug.checked = !!cfg.debug;
+		els.theme.value = cfg.theme || "cyber";
 	},
 
 	readForm() {
@@ -1479,7 +1498,8 @@ var AskAIApp = {
 			defaultQuestion: els.defaultQuestion.value.trim(),
 			systemPrompt: els.systemPrompt.value.trim(),
 			extraHeaders: els.extraHeaders.value.trim(),
-			debug: !!els.debug.checked
+			debug: !!els.debug.checked,
+			theme: els.theme.value
 		};
 	},
 
@@ -1519,6 +1539,7 @@ var AskAIApp = {
 		try {
 			const saved = Zotero.AskAI.saveConfig(cfg);
 			this.fillForm(saved);
+			this.applyTheme(saved.theme);
 			this.updateHint();
 			this.toast("设置已保存", "ok");
 			if (closeAfter) this.closeSettings();

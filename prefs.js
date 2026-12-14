@@ -16,6 +16,9 @@ pref("extensions.zotero.askai.provider", "deepseek");
 // Reader side panel width in px
 pref("extensions.zotero.askai.panelWidth", "380");
 
+// UI theme: light / dark / cyber / paper
+pref("extensions.zotero.askai.theme", "cyber");
+
 // DeepSeek thinking mode: auto (provider default) / enabled / disabled
 pref("extensions.zotero.askai.thinking", "auto");
 // Thinking effort when enabled: low / high / max

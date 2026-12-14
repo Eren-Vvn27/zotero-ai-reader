@@ -616,6 +616,16 @@ var AskAICore = (function () {
 				}
 			}
 
+			if (ch === "\\" && rest[1] === "(") {
+				const end = rest.indexOf("\\)", 2);
+				if (end > 2) {
+					flush();
+					nodes.push({ type: "math", text: rest.slice(2, end) });
+					i += end + 2;
+					continue;
+				}
+			}
+
 			if (ch === "$" && rest[1] !== "$") {
 				const end = rest.indexOf("$", 1);
 				if (end > 1) {
@@ -719,6 +729,29 @@ var AskAICore = (function () {
 					i++;
 				}
 				if (i < lines.length) i++; // consume the closing $$
+				blocks.push({ type: "math", text: mathLines.join("\n") });
+				continue;
+			}
+
+			// Display math \[ ... \]
+			if (/^\s*\\\[/.test(line)) {
+				const single = line.match(/^\s*\\\[([\s\S]*)\\\]\s*$/);
+				if (single) {
+					blocks.push({ type: "math", text: single[1].trim() });
+					i++;
+					continue;
+				}
+				const mathLines = [];
+				i++;
+				while (i < lines.length && !/\\\]\s*$/.test(lines[i])) {
+					mathLines.push(lines[i]);
+					i++;
+				}
+				if (i < lines.length) {
+					const last = lines[i].replace(/\s*\\\]\s*$/, "");
+					if (last.trim()) mathLines.push(last);
+					i++;
+				}
 				blocks.push({ type: "math", text: mathLines.join("\n") });
 				continue;
 			}
@@ -957,6 +990,7 @@ var AskAICore = (function () {
 	const TEX_SYMBOLS = {
 		"\\times": "×", "\\cdot": "·", "\\pm": "±", "\\mp": "∓", "\\ast": "∗", "\\star": "⋆",
 		"\\leq": "≤", "\\le": "≤", "\\geq": "≥", "\\ge": "≥", "\\neq": "≠", "\\ne": "≠",
+		"\\gtrsim": "≳", "\\lesssim": "≲", "\\gtrapprox": "⪆", "\\lessapprox": "⪅", "\\ngeq": "≱", "\\nleq": "≰",
 		"\\approx": "≈", "\\sim": "∼", "\\simeq": "≃", "\\cong": "≅", "\\propto": "∝", "\\equiv": "≡",
 		"\\infty": "∞", "\\partial": "∂", "\\nabla": "∇", "\\ell": "ℓ",
 		"\\in": "∈", "\\notin": "∉", "\\ni": "∋", "\\not\\in": "∉",

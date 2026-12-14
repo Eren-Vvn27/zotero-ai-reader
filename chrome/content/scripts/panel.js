@@ -10,12 +10,12 @@ var AskAIPanel = (function () {
 	"use strict";
 
 	const PANEL_CSS = `
-.askai-reader-panel { position: fixed; top: 0; right: 0; width: 380px; max-width: 92vw; height: 100%; z-index: 2147483000; display: flex; flex-direction: column; background: #ffffff; color: #1f2328; border-left: 1px solid rgba(0,0,0,0.14); box-shadow: -10px 0 28px rgba(0,0,0,0.14); font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px; line-height: 1.55; user-select: text; -moz-user-select: text; }
+.askai-reader-panel { --ap-bg: #ffffff; --ap-text: #1f2328; --ap-muted: #63686e; --ap-border: rgba(0,0,0,0.14); --ap-accent: #4072e5; --ap-accent2: #7c4dff; --ap-surface: rgba(127,127,127,0.1); position: fixed; top: 0; right: 0; width: 380px; max-width: 92vw; height: 100%; z-index: 2147483000; display: flex; flex-direction: column; background: var(--ap-bg); color: var(--ap-text); border-left: 1px solid var(--ap-border); box-shadow: -10px 0 28px rgba(0,0,0,0.14); font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px; line-height: 1.55; user-select: text; -moz-user-select: text; }
 .askai-reader-panel[hidden] { display: none; }
 @media (prefers-color-scheme: dark) { .askai-reader-panel { background: #1e1f22; color: #e7e7e8; border-left-color: rgba(255,255,255,0.12); } }
 .askai-reader-panel * { box-sizing: border-box; }
 .askai-reader-panel button, .askai-reader-panel .askai-quickchip { user-select: none; -moz-user-select: none; }
-.askai-panel-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid rgba(127,127,127,0.2); flex: 0 0 auto; }
+.askai-panel-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--ap-border); flex: 0 0 auto; }
 .askai-panel-title { font-weight: 600; white-space: nowrap; }
 .askai-panel-sub { flex: 1; font-size: 11px; opacity: 0.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .askai-panel-close { border: none; background: transparent; font-size: 16px; line-height: 1; cursor: pointer; color: inherit; opacity: 0.6; }
@@ -24,9 +24,8 @@ var AskAIPanel = (function () {
 .askai-msg { display: flex; }
 .askai-msg-user { justify-content: flex-end; }
 .askai-bubble { max-width: 100%; border-radius: 10px; padding: 8px 10px; }
-.askai-bubble-user { background: #4072e5; color: #ffffff; max-width: 88%; }
-.askai-bubble-ai { background: rgba(127,127,127,0.1); width: 100%; }
-@media (prefers-color-scheme: dark) { .askai-bubble-ai { background: rgba(255,255,255,0.07); } }
+.askai-bubble-user { background: var(--ap-accent); color: #ffffff; max-width: 88%; }
+.askai-bubble-ai { background: var(--ap-surface); width: 100%; }
 .askai-md { overflow-wrap: anywhere; -moz-user-select: text; user-select: text; cursor: text; }
 .askai-md * { -moz-user-select: text; user-select: text; }
 .askai-md p { margin: 0 0 6px; white-space: pre-wrap; }
@@ -58,18 +57,28 @@ var AskAIPanel = (function () {
 .askai-panel-selection-block { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,0.14); }
 .askai-panel-selection-block.expanded .askai-panel-selection-text { max-height: none; overflow: visible; }
 .askai-panel-quick { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 8px; flex: 0 0 auto; }
-.askai-quickchip { padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(127,127,127,0.3); background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
-.askai-quickchip:hover { border-color: #4072e5; color: #4072e5; }
+.askai-quickchip { padding: 2px 8px; border-radius: 99px; border: 1px solid var(--ap-border); background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
+.askai-quickchip:hover { border-color: var(--ap-accent); color: var(--ap-accent); }
 .askai-panel-controls { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 8px; flex: 0 0 auto; }
-.askai-panel-select { padding: 1px 4px; border: 1px solid rgba(127,127,127,0.3); border-radius: 6px; background: transparent; color: inherit; font-size: 11px; max-width: 160px; cursor: pointer; }
-.askai-panel-select:focus { outline: none; border-color: #4072e5; }
+.askai-panel-select { padding: 1px 4px; border: 1px solid var(--ap-border); border-radius: 6px; background: transparent; color: inherit; font-size: 11px; max-width: 160px; cursor: pointer; }
+.askai-panel-select:focus { outline: none; border-color: var(--ap-accent); }
 .askai-panel-resizer { position: absolute; top: 0; bottom: 0; inset-inline-start: -4px; width: 8px; cursor: col-resize; z-index: 2; }
 .askai-panel-resizer:hover { background: rgba(64,114,229,0.25); }
 .askai-panel-composer { display: flex; gap: 6px; padding: 8px 12px 10px; border-top: 1px solid rgba(127,127,127,0.2); flex: 0 0 auto; align-items: flex-end; }
-.askai-panel-input { flex: 1 1 auto; min-height: 60px; max-height: 240px; resize: vertical; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(127,127,127,0.3); background: transparent; color: inherit; font: inherit; font-size: 13px; }
-.askai-panel-input:focus { outline: none; border-color: #4072e5; }
-.askai-panel-send { width: 34px; height: 34px; border-radius: 8px; border: none; background: #4072e5; color: #ffffff; font-size: 14px; cursor: pointer; flex: 0 0 auto; }
+.askai-panel-input { flex: 1 1 auto; min-height: 60px; max-height: 240px; resize: vertical; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--ap-border); background: transparent; color: inherit; font: inherit; font-size: 13px; }
+.askai-panel-input:focus { outline: none; border-color: var(--ap-accent); }
+.askai-panel-send { width: 34px; height: 34px; border-radius: 8px; border: none; background: var(--ap-accent); color: #ffffff; font-size: 14px; cursor: pointer; flex: 0 0 auto; }
 .askai-panel-send[disabled] { opacity: 0.5; cursor: default; }
+
+/* ---- Panel themes ---- */
+.askai-reader-panel[data-theme="dark"] { --ap-bg: #17181c; --ap-text: #e6e8eb; --ap-muted: #9aa2ad; --ap-border: rgba(255,255,255,0.12); --ap-accent: #6ea8ff; --ap-accent2: #b18cff; --ap-surface: rgba(255,255,255,0.07); }
+.askai-reader-panel[data-theme="cyber"] { --ap-bg: #080b12; --ap-text: #d7e6ff; --ap-muted: #7f93b0; --ap-border: rgba(0,229,255,0.18); --ap-accent: #00e5ff; --ap-accent2: #a855f7; --ap-surface: rgba(18,26,40,0.9); background: radial-gradient(900px 500px at 10% -10%, rgba(0,229,255,0.10), transparent 60%), radial-gradient(700px 400px at 110% 0%, rgba(168,85,247,0.10), transparent 60%), var(--ap-bg); }
+.askai-reader-panel[data-theme="cyber"] .askai-panel-title { background: linear-gradient(90deg, #00e5ff, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; letter-spacing: 0.4px; }
+.askai-reader-panel[data-theme="cyber"] .askai-panel-send { background: linear-gradient(135deg, #00e5ff, #a855f7); color: #04121b; box-shadow: 0 0 24px rgba(0,229,255,0.28); }
+.askai-reader-panel[data-theme="cyber"] .askai-bubble-user { background: linear-gradient(135deg, #00e5ff, #a855f7); color: #04121b; }
+.askai-reader-panel[data-theme="cyber"] .askai-panel-input:focus { border-color: #00e5ff; box-shadow: 0 0 0 3px rgba(0,229,255,0.15); }
+.askai-reader-panel[data-theme="cyber"] .askai-quickchip:hover { border-color: #00e5ff; color: #00e5ff; box-shadow: 0 0 10px rgba(0,229,255,0.3); }
+.askai-reader-panel[data-theme="paper"] { --ap-bg: #f6f1e7; --ap-text: #2d2a24; --ap-muted: #6b6355; --ap-border: rgba(90,80,60,0.16); --ap-accent: #8a6d3b; --ap-accent2: #a07a3f; --ap-surface: rgba(90,80,60,0.08); }
 .askai-panel-typing { opacity: 0.6; font-size: 11px; }
 .askai-panel-error { color: #d13438; font-size: 11px; white-space: pre-wrap; }
 .askai-panel-notice { font-size: 11px; opacity: 0.65; }
@@ -119,6 +128,12 @@ var AskAIPanel = (function () {
 		root.className = "askai-reader-panel";
 		root.id = "askai-reader-panel";
 		root.hidden = true;
+		try {
+			root.dataset.theme = (api.getConfig && api.getConfig().theme) || "cyber";
+		}
+		catch (e) {
+			root.dataset.theme = "cyber";
+		}
 
 		const head = doc.createElement("div");
 		head.className = "askai-panel-head";
@@ -306,6 +321,12 @@ var AskAIPanel = (function () {
 
 		function show() {
 			root.hidden = false;
+			try {
+				root.dataset.theme = (api.getConfig && api.getConfig().theme) || "cyber";
+			}
+			catch (e) {
+				// ignore
+			}
 			applyWidth(panelWidth);
 			renderControls();
 			ensurePaper();

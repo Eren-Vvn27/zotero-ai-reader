@@ -329,3 +329,12 @@ test("renderTeX renders superscripts, subscripts, fractions, roots and symbols",
 	assert.equal(core.renderTeX("a \\times b \\leq c"), "a × b ≤ c");
 	assert.ok(core.renderTeX("\\mathbb{R}").includes("ℝ"), core.renderTeX("\\mathbb{R}"));
 });
+
+test("math delimiters \\(...\\) and \\[...\\] are parsed and rendered", () => {
+	const blocks = core.parseMarkdown("行内 \\(m=1\\) 与块级\n\n\\[\nRb = m \\cdot Rs\n\\]");
+	assert.ok(blocks.some((b) => b.type === "math"), JSON.stringify(blocks.map((b) => b.type)));
+	const html = core.markdownToHTML(blocks);
+	assert.ok(html.includes("·"), html);
+	assert.ok(html.includes('class="askai-math"'), html);
+	assert.ok(!html.includes("\\["), html);
+});

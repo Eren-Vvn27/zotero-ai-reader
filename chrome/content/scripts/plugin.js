@@ -35,6 +35,7 @@
 		thinking: "auto",
 		reasoningEffort: "high",
 		panelWidth: "380",
+		theme: "cyber",
 		temperature: "0.3",
 		maxTokens: "0",
 		maxContextChars: "100000",
