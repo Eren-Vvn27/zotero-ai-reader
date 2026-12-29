@@ -576,7 +576,12 @@ var AskAICore = (function () {
 
 		const flush = () => {
 			if (buf) {
-				nodes.push({ type: "text", text: buf });
+				if (/\\[A-Za-z]+/.test(buf)) {
+					nodes.push({ type: "texprose", text: buf });
+				}
+				else {
+					nodes.push({ type: "text", text: buf });
+				}
 				buf = "";
 			}
 		};
@@ -665,8 +670,24 @@ var AskAICore = (function () {
 	}
 
 	function isBlockStart(line) {
-		return /^\s*(#{1,6}\s|>|```|~~~|([-*+]|\d+[.)])\s)/.test(line)
+		return /^\s*(#{1,6}\s|>|```|~~~|\$\$|([-*+]|\d+[.)])\s)/.test(line)
 			|| /^\s*([-*_])\s*(?:\1\s*){2,}$/.test(line);
+	}
+
+	/**
+	 * Normalize display-math delimiters into standalone $$ blocks so they can be
+	 * parsed as blocks even when the model writes them mid-line (e.g. "公式：\\[ ... \\]")
+	 * or across multiple lines. Code fences are left untouched.
+	 */
+	function normalizeDisplayMath(source) {
+		const parts = source.split(/(`{3,}[\s\S]*?`{3,}|~{3,}[\s\S]*?~{3,})/g);
+		for (let idx = 0; idx < parts.length; idx += 2) {
+			let text = parts[idx];
+			text = text.replace(/\\\[([\s\S]*?)\\\]/g, (m, body) => "\n\n$$\n" + body.trim() + "\n$$\n\n");
+			text = text.replace(/\$\$([\s\S]*?)\$\$/g, (m, body) => "\n\n$$\n" + body.trim() + "\n$$\n\n");
+			parts[idx] = text;
+		}
+		return parts.join("");
 	}
 
 	function splitTableRow(line) {
@@ -681,7 +702,7 @@ var AskAICore = (function () {
 	 * Deliberately forgiving: model output is not always valid markdown.
 	 */
 	function parseMarkdown(text) {
-		const source = String(text == null ? "" : text).replace(/\r\n?/g, "\n");
+		const source = normalizeDisplayMath(String(text == null ? "" : text).replace(/\r\n?/g, "\n"));
 		const lines = source.split("\n");
 		const blocks = [];
 		let i = 0;
@@ -869,6 +890,17 @@ var AskAICore = (function () {
 					parent.appendChild(span);
 					break;
 				}
+				case "texprose": {
+					const span = el(doc, "span", "askai-texprose");
+					try {
+						span.innerHTML = renderTeX(node.text);
+					}
+					catch (e) {
+						span.textContent = node.text;
+					}
+					parent.appendChild(span);
+					break;
+				}
 				case "link": {
 					const a = el(doc, "a", "askai-link", node.text);
 					a.setAttribute("href", node.href);
@@ -1009,7 +1041,20 @@ var AskAICore = (function () {
 		"\\left(": "(", "\\right)": ")", "\\left[": "[", "\\right]": "]",
 		"\\left\\{": "{", "\\right\\}": "}", "\\left|": "|", "\\right|": "|", "\\left\\|": "‖", "\\right\\|": "‖",
 		"\\quad": "  ", "\\qquad": "    ", "\\;": " ", "\\:": " ", "\\,": "", "\\!": "", "\\ ": " ",
-		"\\%": "%", "\\#": "#", "\\&": "&"
+		"\\%": "%", "\\#": "#", "\\&": "&",
+		"\\dagger": "†", "\\dag": "†", "\\ddagger": "‡", "\\ddag": "‡",
+		"\\top": "⊤", "\\perp": "⊥", "\\parallel": "∥", "\\angle": "∠", "\\triangle": "△",
+		"\\square": "□", "\\blacksquare": "■", "\\prime": "′", "\\hbar": "ℏ",
+		"\\Re": "ℜ", "\\Im": "ℑ", "\\aleph": "ℵ", "\\emptyset": "∅", "\\varnothing": "∅",
+		"\\therefore": "∴", "\\because": "∵", "\\ll": "≪", "\\gg": "≫",
+		"\\prec": "≺", "\\succ": "≻", "\\preceq": "≼", "\\succeq": "≽",
+		"\\mid": "∣", "\\nmid": "∤",
+		"\\left.": "", "\\right.": "", "\\middle": "",
+		"\\left": "", "\\right": "",
+		"\\bigl": "", "\\bigr": "", "\\Bigl": "", "\\Bigr": "",
+		"\\biggl": "", "\\biggr": "", "\\Biggl": "", "\\Biggr": "",
+		"\\displaystyle": "", "\\textstyle": "", "\\scriptstyle": "",
+		"\\limits": "", "\\nolimits": "", "\\nonumber": "", "\\notag": ""
 	};
 
 	const TEX_GREEK = {
@@ -1031,55 +1076,190 @@ var AskAICore = (function () {
 	 * available offline in the plugin sandbox, so this covers the notation that
 	 * shows up most often in paper answers.
 	 */
-	function renderTeX(tex) {
-		let s = escapeHTML(String(tex == null ? "" : tex));
+	function texEscapeRegExp(text) {
+		return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	}
 
-		// \frac{num}{den}
-		s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (m, num, den) =>
-			'<span class="askai-frac"><span class="askai-frac-num">' + renderTeX(num) + '</span><span class="askai-frac-den">' + renderTeX(den) + '</span></span>');
+	/** Read a balanced { ... } group at start; returns its content and the index after it. */
+	function readTexGroup(text, start) {
+		if (text[start] !== "{") return null;
+		let depth = 0;
+		for (let i = start; i < text.length; i++) {
+			const ch = text[i];
+			if (ch === "\\") {
+				i++;
+				continue;
+			}
+			if (ch === "{") depth++;
+			else if (ch === "}") {
+				depth--;
+				if (depth === 0) return { body: text.slice(start + 1, i), next: i + 1 };
+			}
+		}
+		return null;
+	}
 
-		// \sqrt{...} and \sqrt[n]{...}
-		s = s.replace(/\\sqrt(?:\[([^\]]*)\])?\{([^{}]*)\}/g, (m, n, body) => {
-			const idx = n ? '<sup class="askai-sqrt-index">' + renderTeX(n) + '</sup>' : '';
-			return '<span class="askai-sqrt">' + idx + '√<span class="askai-sqrt-body">' + renderTeX(body) + '</span></span>';
+	/** Replace \name{arg}{arg}... using balanced braces. */
+	function replaceTexCommand(text, name, groupCount, make) {
+		const needle = "\\" + name;
+		let out = "";
+		let i = 0;
+		while (i < text.length) {
+			const idx = text.indexOf(needle, i);
+			if (idx === -1) {
+				out += text.slice(i);
+				break;
+			}
+			const after = text[idx + needle.length] || "";
+			if (/[A-Za-z]/.test(after)) {
+				out += text.slice(i, idx + needle.length);
+				i = idx + needle.length;
+				continue;
+			}
+			out += text.slice(i, idx);
+			let pos = idx + needle.length;
+			while (text[pos] === " ") pos++;
+			let opt = "";
+			if (name === "sqrt" && text[pos] === "[") {
+				const close = text.indexOf("]", pos + 1);
+				if (close !== -1) {
+					opt = text.slice(pos + 1, close);
+					pos = close + 1;
+				}
+			}
+			const groups = [];
+			let ok = true;
+			for (let k = 0; k < groupCount; k++) {
+				while (text[pos] === " ") pos++;
+				const g = readTexGroup(text, pos);
+				if (!g) {
+					ok = false;
+					break;
+				}
+				groups.push(g.body);
+				pos = g.next;
+			}
+			if (!ok) {
+				out += needle;
+				i = idx + needle.length;
+				continue;
+			}
+			out += make(groups, opt);
+			i = pos;
+		}
+		return out;
+	}
+
+	function replaceTexSymbols(text, map) {
+		const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+		let out = text;
+		for (const key of keys) {
+			const value = map[key];
+			const source = /^\\[A-Za-z]+$/.test(key)
+				? texEscapeRegExp(key) + "(?![A-Za-z])"
+				: texEscapeRegExp(key);
+			out = out.replace(new RegExp(source, "g"), () => value);
+		}
+		return out;
+	}
+
+	function applyTexScripts(text) {
+		let out = "";
+		let i = 0;
+		while (i < text.length) {
+			const ch = text[i];
+			if (ch === "<") {
+				const close = text.indexOf(">", i + 1);
+				if (close !== -1) {
+					out += text.slice(i, close + 1);
+					i = close + 1;
+					continue;
+				}
+			}
+			if (ch === "^" || ch === "_") {
+				const tag = ch === "^" ? "sup" : "sub";
+				if (text[i + 1] === "{") {
+					const g = readTexGroup(text, i + 1);
+					if (g) {
+						out += "<" + tag + ">" + renderTeX(g.body, true) + "</" + tag + ">";
+						i = g.next;
+						continue;
+					}
+				}
+				const rest = text.slice(i + 1);
+				const cmdMatch = rest.match(/^(\\[A-Za-z]+)/);
+				let token = null;
+				let len = 0;
+				if (cmdMatch) {
+					token = cmdMatch[1];
+					len = cmdMatch[1].length;
+				}
+				else {
+					const m = rest.match(/^([^\s{}<>])/);
+					if (m) {
+						token = m[1];
+						len = 1;
+					}
+				}
+				if (token !== null) {
+					out += "<" + tag + ">" + renderTeX(token, true) + "</" + tag + ">";
+					i += 1 + len;
+					continue;
+				}
+			}
+			out += ch;
+			i++;
+		}
+		return out;
+	}
+
+	/**
+	 * Render a small, common subset of LaTeX math to HTML (Unicode glyphs plus
+	 * <sup>/<sub>/<span> for fractions and roots). Full MathJax/KaTeX is not
+	 * available offline in the plugin sandbox, so this covers the notation that
+	 * shows up most often in paper answers.
+	 */
+	function renderTeX(tex, escaped) {
+		let s = escaped ? String(tex == null ? "" : tex) : escapeHTML(String(tex == null ? "" : tex));
+
+		s = replaceTexCommand(s, "frac", 2, (g) =>
+			'<span class="askai-frac"><span class="askai-frac-num">' + renderTeX(g[0], true) + '</span><span class="askai-frac-den">' + renderTeX(g[1], true) + '</span></span>');
+
+		s = replaceTexCommand(s, "sqrt", 1, (g, opt) => {
+			const idx = opt ? '<sup class="askai-sqrt-index">' + renderTeX(opt, true) + '</sup>' : '';
+			return '<span class="askai-sqrt">' + idx + '√<span class="askai-sqrt-body">' + renderTeX(g[0], true) + '</span></span>';
 		});
 
-		// Text / styling wrappers
-		s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
-		s = s.replace(/\\mathrm\{([^{}]*)\}/g, '$1');
-		s = s.replace(/\\mathbf\{([^{}]*)\}/g, '<b>$1</b>');
-		s = s.replace(/\\mathit\{([^{}]*)\}/g, '<i>$1</i>');
-		s = s.replace(/\\mathsf\{([^{}]*)\}/g, '$1');
-		s = s.replace(/\\mathcal\{([^{}]*)\}/g, '$1');
+		s = replaceTexCommand(s, "text", 1, (g) => g[0]);
+		s = replaceTexCommand(s, "textrm", 1, (g) => g[0]);
+		s = replaceTexCommand(s, "textbf", 1, (g) => "<b>" + g[0] + "</b>");
+		s = replaceTexCommand(s, "textit", 1, (g) => "<i>" + g[0] + "</i>");
+		s = replaceTexCommand(s, "mathrm", 1, (g) => renderTeX(g[0], true));
+		s = replaceTexCommand(s, "mathbf", 1, (g) => "<b>" + renderTeX(g[0], true) + "</b>");
+		s = replaceTexCommand(s, "mathit", 1, (g) => "<i>" + renderTeX(g[0], true) + "</i>");
+		s = replaceTexCommand(s, "mathsf", 1, (g) => renderTeX(g[0], true));
+		s = replaceTexCommand(s, "mathcal", 1, (g) => renderTeX(g[0], true));
+		s = replaceTexCommand(s, "operatorname", 1, (g) => renderTeX(g[0], true));
+		s = replaceTexCommand(s, "mathbb", 1, (g) => {
+			const map = { R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ", H: "ℍ", P: "ℙ", E: "𝔼" };
+			const body = g[0].trim();
+			return map[body] || renderTeX(body, true);
+		});
 
-		// Accents over a single argument
-		s = s.replace(/\\vec\{([^{}]*)\}/g, '$1⃗');
-		s = s.replace(/\\hat\{([^{}]*)\}/g, '$1̂');
-		s = s.replace(/\\widehat\{([^{}]*)\}/g, '$1̂');
-		s = s.replace(/\\bar\{([^{}]*)\}/g, '$1̄');
-		s = s.replace(/\\overline\{([^{}]*)\}/g, '<span class="askai-overline">$1</span>');
-		s = s.replace(/\\underline\{([^{}]*)\}/g, '<span class="askai-underline">$1</span>');
-		s = s.replace(/\\tilde\{([^{}]*)\}/g, '$1̃');
-		s = s.replace(/\\dot\{([^{}]*)\}/g, '$1̇');
-		s = s.replace(/\\ddot\{([^{}]*)\}/g, '$1̈');
+		s = replaceTexCommand(s, "vec", 1, (g) => renderTeX(g[0], true) + "⃗");
+		s = replaceTexCommand(s, "hat", 1, (g) => renderTeX(g[0], true) + "̂");
+		s = replaceTexCommand(s, "widehat", 1, (g) => renderTeX(g[0], true) + "̂");
+		s = replaceTexCommand(s, "bar", 1, (g) => renderTeX(g[0], true) + "̄");
+		s = replaceTexCommand(s, "tilde", 1, (g) => renderTeX(g[0], true) + "̃");
+		s = replaceTexCommand(s, "dot", 1, (g) => renderTeX(g[0], true) + "̇");
+		s = replaceTexCommand(s, "ddot", 1, (g) => renderTeX(g[0], true) + "̈");
+		s = replaceTexCommand(s, "overline", 1, (g) => '<span class="askai-overline">' + renderTeX(g[0], true) + '</span>');
+		s = replaceTexCommand(s, "underline", 1, (g) => '<span class="askai-underline">' + renderTeX(g[0], true) + '</span>');
 
-		// Blackboard bold
-		s = s.replace(/\\mathbb\{([^{}]*)\}/g, (m, body) => ({
-			R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ", H: "ℍ", P: "ℙ", E: "𝔼"
-		})[body] || body);
+		s = replaceTexSymbols(s, TEX_SYMBOLS);
+		s = replaceTexSymbols(s, TEX_GREEK);
 
-		// Named symbols and Greek letters (longest first to avoid partial matches)
-		for (const [cmd, ch] of Object.entries(TEX_SYMBOLS)) s = s.split(cmd).join(ch);
-		for (const [cmd, ch] of Object.entries(TEX_GREEK)) s = s.split(cmd).join(ch);
-
-		// ^{...} and _{...}
-		s = s.replace(/\^\{([^{}]*)\}/g, (m, body) => '<sup>' + renderTeX(body) + '</sup>');
-		s = s.replace(/_\{([^{}]*)\}/g, (m, body) => '<sub>' + renderTeX(body) + '</sub>');
-
-		// Single-character super/subscripts (only ASCII letters/digits)
-		s = s.replace(/\^([A-Za-z0-9])/g, '<sup>$1</sup>');
-		s = s.replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>');
-
+		s = applyTexScripts(s);
 		return s;
 	}
 
@@ -1098,6 +1278,8 @@ var AskAICore = (function () {
 					return '<code class="askai-inline-code">' + escapeHTML(node.text) + "</code>";
 				case "math":
 					return '<span class="askai-math">' + renderTeX(node.text) + "</span>";
+				case "texprose":
+					return '<span class="askai-texprose">' + renderTeX(node.text) + "</span>";
 				case "link": {
 					const href = /^https?:\/\//i.test(node.href) ? node.href : "#";
 					return '<a class="askai-link" href="' + escapeHTML(href) + '">' + escapeHTML(node.text) + "</a>";

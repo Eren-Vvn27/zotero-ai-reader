@@ -123,6 +123,10 @@
 		AskAIApp.openSettings();
 		await wait(80);
 		check("settings: opens", !document.getElementById("askai-settings").classList.contains("hidden"));
+		AskAIApp.closeSettings();
+		await AskAIApp.receive({ kind: "settings" });
+		check("settings: opens via payload", !document.getElementById("askai-settings").classList.contains("hidden"));
+		await wait(40);
 		check("settings: endpoint prefilled", document.getElementById("askai-set-endpoint").value === state.config.endpoint, document.getElementById("askai-set-endpoint").value);
 		check("settings: model prefilled", document.getElementById("askai-set-model").value === state.config.model);
 		AskAIApp.els.endpoint.value = "https://example.test/v1";

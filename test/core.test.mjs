@@ -338,3 +338,23 @@ test("math delimiters \\(...\\) and \\[...\\] are parsed and rendered", () => {
 	assert.ok(html.includes('class="askai-math"'), html);
 	assert.ok(!html.includes("\\["), html);
 });
+
+test("display math opened mid-line across lines, plus dagger and nested fraction", () => {
+	const source = [
+		"演化公式（第 4 页公式 7）：\\[",
+		"\\Psi(\\tau)=e^{i\\frac{K}{2}(a^\\dagger a)^2\\tau}",
+		"\\alpha\\rangle =e^{-|\\alpha|^2/2}\\sum_N",
+		"\\frac{\\alpha^N}{\\sqrt{N!}} e^{i\\frac{K}{2}N^2\\tau}",
+		"N\\rangle \\] 其中 a^\\dagger a 是光子数算符"
+	].join("\n");
+	const blocks = core.parseMarkdown(source);
+	assert.ok(blocks.some((b) => b.type === "math"), JSON.stringify(blocks.map((b) => b.type)));
+	const html = core.markdownToHTML(blocks);
+	assert.ok(!html.includes("\\["), html);
+	assert.ok(!html.includes("\\]"), html);
+	assert.ok(html.includes("Ψ(τ)"), html);
+	assert.ok(html.includes("<sup>†</sup>"), html);
+	assert.ok(html.includes("askai-frac"), html);
+	assert.ok(html.includes("√"), html);
+	assert.ok(html.includes("a<sup>†</sup>"), html);
+});

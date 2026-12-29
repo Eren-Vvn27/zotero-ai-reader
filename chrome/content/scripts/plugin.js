@@ -390,8 +390,10 @@
 			if (existing) {
 				try {
 					existing.focus();
-					if (existing.AskAIApp && existing.AskAIApp.receive) {
-						existing.AskAIApp.receive(payload || {});
+					const app = existing.AskAIApp
+						|| (existing.wrappedJSObject && existing.wrappedJSObject.AskAIApp);
+					if (app && app.receive) {
+						app.receive(payload || {});
 					}
 					else {
 						// Window is still loading; let it consume the payload on init.
@@ -417,12 +419,19 @@
 			// that (matches how other plugins like PDF Translate open panels).
 			let win;
 			try {
+				const args = Object.assign({}, payload || {});
+				try {
+					args.wrappedJSObject = args;
+				}
+				catch (e) {
+					// ignore
+				}
 				win = Services.ww.openWindow(
 					null,
 					WINDOW_URL,
 					WINDOW_NAME,
 					"chrome,centerscreen,resizable,width=620,height=840",
-					payload || {}
+					args
 				);
 			}
 			catch (e) {
@@ -432,9 +441,28 @@
 				throw new Error("无法打开 AI 对话窗口。");
 			}
 			winRef = win;
+			try {
+				win.focus();
+			}
+			catch (e) {
+				// ignore
+			}
 			const clearWinRef = () => {
 				if (winRef === win) winRef = null;
 			};
+			try {
+				win.addEventListener("load", () => {
+					try {
+						win.focus();
+					}
+					catch (e) {
+						// ignore
+					}
+				}, { once: true });
+			}
+			catch (e) {
+				// ignore
+			}
 			try {
 				win.addEventListener("unload", clearWinRef, { once: true });
 			}
@@ -466,17 +494,7 @@
 		 */
 		openSettings() {
 			try {
-				const win = this.open({ kind: "blank" });
-				const tryOpen = (attempts) => {
-					if (win && win.AskAIApp && typeof win.AskAIApp.openSettings === "function") {
-						win.AskAIApp.openSettings();
-						return;
-					}
-					if (attempts > 0) {
-						setTimeout(() => tryOpen(attempts - 1), 200);
-					}
-				};
-				tryOpen(15);
+				this.open({ kind: "settings" });
 			}
 			catch (e) {
 				Zotero.logError(e);

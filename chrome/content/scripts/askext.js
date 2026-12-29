@@ -204,6 +204,14 @@ var AskAIApp = {
 	consumePayload() {
 		let payload = (window.arguments && window.arguments[0]) || null;
 		try {
+			if (payload && payload.wrappedJSObject) {
+				payload = payload.wrappedJSObject;
+			}
+		}
+		catch (e) {
+			// ignore
+		}
+		try {
 			if (window.Zotero && Zotero.AskAI && typeof Zotero.AskAI.takePendingPayload === "function") {
 				const queued = Zotero.AskAI.takePendingPayload();
 				if (!payload) payload = queued;
@@ -532,6 +540,11 @@ var AskAIApp = {
 			if (payload.kind === "blank") {
 				this.closeSettings();
 				this.focusInput();
+				return;
+			}
+
+			if (payload.kind === "settings") {
+				this.openSettings();
 				return;
 			}
 
