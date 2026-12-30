@@ -142,11 +142,15 @@ var AskAIPanel = (function () {
 		title.textContent = "AI 论文助手";
 		const sub = doc.createElement("span");
 		sub.className = "askai-panel-sub";
-		const settingsBtn = doc.createElement("button");
-		settingsBtn.className = "askai-panel-close";
-		settingsBtn.textContent = "⚙";
-		settingsBtn.title = "设置";
-		settingsBtn.addEventListener("click", () => {
+		let settingsLastOpen = 0;
+		const openSettingsFromButton = (event) => {
+			if (event) {
+				event.preventDefault();
+				event.stopPropagation();
+			}
+			const now = Date.now();
+			if (now - settingsLastOpen < 350) return;
+			settingsLastOpen = now;
 			try {
 				if (typeof api.openSettings === "function") {
 					api.openSettings();
@@ -155,6 +159,17 @@ var AskAIPanel = (function () {
 			catch (e) {
 				// ignore
 			}
+		};
+		const settingsBtn = doc.createElement("button");
+		settingsBtn.className = "askai-panel-close";
+		settingsBtn.textContent = "⚙";
+		settingsBtn.title = "设置";
+		settingsBtn.addEventListener("click", (event) => openSettingsFromButton(event));
+		settingsBtn.addEventListener("pointerdown", (event) => {
+			if (event.button !== 0) return;
+			event.preventDefault();
+			event.stopPropagation();
+			openSettingsFromButton(event);
 		});
 		const closeBtn = doc.createElement("button");
 		closeBtn.className = "askai-panel-close";

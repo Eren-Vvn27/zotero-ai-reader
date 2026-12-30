@@ -494,7 +494,31 @@
 		 */
 		openSettings() {
 			try {
-				this.open({ kind: "settings" });
+				const win = this.open({ kind: "settings" });
+				let attempts = 25;
+				const tryOpen = () => {
+					let app = null;
+					try {
+						app = win && (win.AskAIApp
+							|| (win.wrappedJSObject && win.wrappedJSObject.AskAIApp));
+					}
+					catch (e) {
+						app = null;
+					}
+					if (app && typeof app.openSettings === "function") {
+						try {
+							app.openSettings();
+							return;
+						}
+						catch (e) {
+							// Window not finished initializing; retry below.
+						}
+					}
+					if (attempts-- > 0) {
+						setTimeout(tryOpen, 200);
+					}
+				};
+				tryOpen();
 			}
 			catch (e) {
 				Zotero.logError(e);
